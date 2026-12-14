@@ -1,0 +1,134 @@
+<div class="listado">
+    <h2>Listado de facturas</h2>
+
+    <p class="mensaje" *ngIf="cargando">Cargando facturas...</p>
+    <p class="mensaje" *ngIf="ocupado">Procesando...</p>
+    <p class="mensaje error" *ngIf="error">{{ error }}
+        <button type="button" (click)="cargar()">Reintentar</button>
+    </p>
+    <p class="mensaje" *ngIf="!cargando && !error && facturas.length === 0">No hay facturas registradas.</p>
+
+    <table class="tabla" *ngIf="facturas.length > 0">
+    <thead>
+        <tr>
+        <th>ID</th>
+        <th>Numero de factura</th>
+        <th>Fecha</th>
+        <th>Cliente</th>
+        <th>Subtotal</th>
+        <th>IVA</th>
+        <th>Total</th>
+        <th>Acciones</th>
+        </tr>
+    </thead>
+    <tbody>
+        <tr *ngFor="let factura of facturas" [class.activa]="seleccionada?.id_factura == factura.id_factura">
+        <td>{{ factura.id_factura }}</td>
+        <td>{{ factura.numero_factura }}</td>
+        <td>{{ fecha(factura.fecha_emision) }}</td>
+        <td>{{ factura.cliente }}</td>
+        <td>{{ factura.subtotal | currency:'USD' }}</td>
+        <td>{{ factura.iva | currency:'USD' }}</td>
+        <td>{{ factura.total | currency:'USD' }}</td>
+        <td class="acciones">
+            <button type="button" class="btn-ver" [disabled]="ocupado" (click)="ver(factura.id_factura)">Ver</button>
+            <button type="button" class="btn-pdf" [disabled]="ocupado" (click)="descargarPDF(factura.id_factura)">Descargar PDF</button>
+        </td>
+        </tr>
+    </tbody>
+    </table>
+</div>
+
+<ng-container *ngIf="seleccionada as f">
+
+<div class="barra">
+    <button type="button" (click)="imprimir()">Imprimir</button>
+    <button type="button" class="btn-pdf" [disabled]="ocupado" (click)="descargarPDF(f.id_factura)">Descargar PDF</button>
+    <button type="button" class="btn-cerrar" (click)="cerrar()">Cerrar</button>
+</div>
+
+<div class="factura">
+
+    <table class="encabezado">
+        <tr>
+            <td>
+                <h1>{{ f.nombre_comercial }}</h1>
+                <strong>{{ f.empresa }}</strong>
+                <p>Dirección: {{ f.direccion_matriz }}</p>
+                <p>Teléfono: {{ empresa?.telefono }}</p>
+                <p>Correo: {{ empresa?.correo }}</p>
+                <p>Obligado a llevar contabilidad: {{ empresa?.obligado_contabilidad }}</p>
+            </td>
+            <td>
+                <h2>FACTURA</h2>
+                <p><strong>RUC:</strong> {{ f.ruc }}</p>
+                <p><strong>Nro:</strong> {{ f.numero_factura }}</p>
+                <p><strong>Emisión:</strong> {{ fecha(f.fecha_emision) }}</p>
+                <p><strong>Ambiente:</strong> {{ empresa?.ambiente === '2' ? 'PRODUCCIÓN' : 'PRUEBAS' }}</p>
+                <p><strong>Tipo de emisión:</strong> NORMAL</p>
+                <p><strong>Estado:</strong> {{ f.estado }}</p>
+            </td>
+        </tr>
+    </table>
+
+    <h3>Datos del cliente</h3>
+    <table class="datos-cliente">
+        <tr>
+            <th>Cliente:</th><td>{{ f.cliente }}</td>
+            <th>Identificación:</th><td>{{ f.identificacion }}</td>
+        </tr>
+        <tr>
+            <th>Dirección:</th><td>{{ f.direccion_cliente }}</td>
+            <th>Teléfono:</th><td>{{ f.telefono_cliente }}</td>
+        </tr>
+        <tr>
+            <th>Correo:</th><td colspan="3">{{ f.correo_cliente }}</td>
+        </tr>
+    </table>
+
+    <h3>Detalle de factura</h3>
+    <table class="detalle">
+        <thead>
+            <tr>
+                <th>Código</th><th>Descripción</th><th>Cantidad</th>
+                <th>Precio unitario</th><th>Descuento</th><th>Subtotal</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr *ngFor="let d of f.detalles">
+                <td>{{ codigo(d.id_producto) }}</td>
+                <td class="izq">{{ d.descripcion }}</td>
+                <td>{{ +d.cantidad }}</td>
+                <td class="der">{{ dinero(d.precio_unitario) }}</td>
+                <td class="der">{{ dinero(d.descuento) }}</td>
+                <td class="der">{{ dinero(d.subtotal) }}</td>
+            </tr>
+        </tbody>
+    </table>
+
+    <table class="totales">
+        <tr><th>Subtotal IVA {{ porcentaje(f) }}%</th><td>{{ dinero(f.subtotal_gravado) }}</td></tr>
+        <tr><th>Subtotal IVA 0%</th><td>{{ dinero(f.subtotal_0) }}</td></tr>
+        <tr><th>Subtotal sin impuestos</th><td>{{ dinero(f.subtotal) }}</td></tr>
+        <tr><th>Descuento</th><td>{{ dinero(f.descuento) }}</td></tr>
+        <tr><th>IVA {{ porcentaje(f) }}%</th><td>{{ dinero(f.iva) }}</td></tr>
+        <tr><th>Propina</th><td>{{ dinero(f.propina) }}</td></tr>
+        <tr class="total"><th>VALOR TOTAL</th><td>{{ dinero(f.total) }}</td></tr>
+    </table>
+
+    <h3>Forma de pago</h3>
+    <table class="detalle">
+        <thead><tr><th>Forma de pago</th><th>Valor</th><th>Plazo</th></tr></thead>
+        <tbody>
+            <tr *ngFor="let p of f.pagos">
+                <td>{{ p.forma_pago }}</td>
+                <td>{{ dinero(p.valor) }}</td>
+                <td>{{ p.plazo }} {{ p.unidad_tiempo }}</td>
+            </tr>
+        </tbody>
+    </table>
+
+    <p class="pie">Gracias por su compra. Documento de prueba sin validez tributaria.</p>
+</div>
+
+</ng-container>
